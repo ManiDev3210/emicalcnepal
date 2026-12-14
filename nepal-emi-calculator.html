@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nepal EMI Calculator</title>
+<meta name="theme-color" content="#a30f2d">
+<meta name="description" content="Offline EMI calculator for Nepal with Bikram Sambat (B.S.) payment schedule.">
+<style>
+:root{
+  --bg:#f4f5f8;--card:#fff;--ink:#1a2233;--mute:#667085;--line:#e3e6ee;
+  --red:#a30f2d;--blue:#0a3a8c;--p:#0a3a8c;--i:#e0647a;--ok:#0b7a53;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1420;--card:#171e2d;--ink:#e8ecf4;--mute:#97a1b5;--line:#27314a;--p:#6b9bff;--i:#ff7d93;--shadow:none}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 "Segoe UI","Noto Sans Devanagari","Mangal",system-ui,-apple-system,Roboto,sans-serif;
+  padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(120deg,var(--red),var(--blue));color:#fff;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+.bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+.sub{font-size:12px;opacity:.85;margin-top:2px}
+.tools{display:flex;gap:8px;align-items:center}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.18)}
+.badge.off{background:#ffd9a0;color:#5a3a00}
+button,select,input{font:inherit;color:inherit}
+.btn{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn:hover{background:rgba(255,255,255,.15)}
+main{max-width:1100px;margin:16px auto;padding:0 12px;display:grid;gap:16px;grid-template-columns:minmax(0,380px) minmax(0,1fr)}
+@media (max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.card{min-width:0}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line);padding:18px}
+.card h2{margin:0 0 12px;font-size:15px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+.field{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
+.field:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+.hint{font-size:12px;color:var(--mute);margin-top:4px;min-height:18px}
+.row{display:flex;gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
+.seg button{border:0;background:transparent;padding:0 14px;cursor:pointer;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--blue);color:#fff}
+.dates{display:grid;grid-template-columns:1.1fr 1.5fr .8fr;gap:8px}
+.dates .field{padding:11px 8px}
+.link{background:none;border:0;color:var(--blue);cursor:pointer;font-weight:600;padding:4px 0;font-size:13px}
+@media (prefers-color-scheme:dark){.link{color:#8fb2ff}}
+.err{color:#c0182f;font-size:13px;margin-top:10px;min-height:18px}
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut{width:132px;height:132px;border-radius:50%;flex:0 0 auto;position:relative;
+  background:conic-gradient(var(--p) 0 var(--pp,70%),var(--i) var(--pp,70%) 100%)}
+.donut::after{content:"";position:absolute;inset:24px;background:var(--card);border-radius:50%}
+.big{flex:1;min-width:200px}
+.big .k{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.big .v{font-size:32px;font-weight:800;color:var(--red);line-height:1.15;word-break:break-word}
+@media (prefers-color-scheme:dark){.big .v{color:#ff8da1}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.stat .v{font-weight:700;font-size:16px;word-break:break-word}
+.sched{grid-column:1/-1}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sh h2{margin:0}
+.act button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;margin-left:6px}
+.act button:hover{background:var(--bg)}
+.wrap{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--card);z-index:1;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;box-shadow:0 1px 0 var(--line)}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td.ad{color:var(--mute);font-size:12.5px}
+tr.yr td{background:var(--bg);font-weight:700;border-top:1px solid var(--line)}
+tr.yr td span.t{color:var(--mute);font-weight:600;font-size:12px}
+tr.tot td{font-weight:800;position:sticky;bottom:0;background:var(--card);border-top:2px solid var(--line)}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+footer{max-width:1100px;margin:6px auto 28px;padding:0 14px;color:var(--mute);font-size:12px}
+@media print{
+  header .tools,.card.inputs,.act,.badge{display:none!important}
+  body{background:#fff;color:#000}.card{box-shadow:none}
+  main{display:block}.wrap{max-height:none;overflow:visible}
+  th{position:static}tr.tot td{position:static}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div>
+      <h1 data-t="title">Nepal EMI Calculator</h1>
+      <div class="sub" data-t="sub">Reducing-balance EMI · Payment dates in Bikram Sambat (B.S.)</div>
+    </div>
+    <div class="tools">
+      <span class="badge" id="net">Works offline</span>
+      <button class="btn" id="langBtn" type="button">नेपाली</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card inputs">
+    <h2 data-t="loanDetails">Loan details</h2>
+
+    <label for="amount" data-t="amount">Loan Amount (Rs.)</label>
+    <input id="amount" class="field" inputmode="decimal" autocomplete="off" value="2500000">
+    <div class="hint" id="amountHint"></div>
+
+    <label for="rate" data-t="rate">Interest Rate (% per year)</label>
+    <input id="rate" class="field" inputmode="decimal" autocomplete="off" value="11.5">
+
+    <label for="tenure" data-t="tenure">Loan Tenure</label>
+    <div class="row">
+      <input id="tenure" class="field" inputmode="decimal" autocomplete="off" value="20">
+      <div class="seg" id="unitSeg" role="group">
+        <button type="button" data-u="m" data-t="months">Months</button>
+        <button type="button" data-u="y" class="on" data-t="years">Years</button>
+      </div>
+    </div>
+    <div class="hint" id="tenureHint"></div>
+
+    <label data-t="startDate">Loan start date (B.S.)</label>
+    <div class="dates">
+      <input id="by" class="field" inputmode="numeric" aria-label="Year" maxlength="4">
+      <select id="bm" class="field" aria-label="Month"></select>
+      <input id="bd" class="field" inputmode="numeric" aria-label="Day" maxlength="2">
+    </div>
+    <div class="hint" id="adHint"></div>
+    <button class="link" id="todayBtn" type="button" data-t="today">Use today's date</button>
+
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-t="summary">Summary</h2>
+    <div class="hero">
+      <div class="donut" id="donut" aria-hidden="true"></div>
+      <div class="big">
+        <div class="k" data-t="monthlyEmi">Monthly EMI</div>
+        <div class="v" id="emi">—</div>
+        <div class="hint" id="count"></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--p)"></span><span data-t="principal">Principal</span></div><div class="v" id="sP">—</div></div>
+      <div class="stat"><div class="k"><span class="dot" style="background:var(--i)"></span><span data-t="totalInterest">Total Interest</span></div><div class="v" id="sI">—</div></div>
+      <div class="stat"><div class="k" data-t="totalPayment">Total Payment</div><div class="v" id="sT">—</div></div>
+      <div class="stat"><div class="k" data-t="lastEmi">Last EMI date</div><div class="v" id="sL">—</div></div>
+    </div>
+  </section>
+
+  <section class="card sched">
+    <div class="sh">
+      <h2 data-t="schedule">Monthly EMI Schedule</h2>
+      <div class="act">
+        <button type="button" id="csvBtn" data-t="csv">Download CSV</button>
+        <button type="button" id="printBtn" data-t="print">Print</button>
+      </div>
+    </div>
+    <div class="wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th data-t="dueBs">Due date (B.S.)</th><th>A.D.</th>
+          <th data-t="emiCol">EMI</th><th data-t="prCol">Principal</th><th data-t="inCol">Interest</th><th data-t="balCol">Balance</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="note" id="approxNote" hidden></div>
+    <div class="note" data-t="disclaimer">Indicative schedule only. Actual bank EMI, rounding and due dates may differ slightly. Confirm with your bank or financial institution.</div>
+  </section>
+</main>
+<footer data-t="footer">Everything runs on your device. No internet, no tracking, no data leaves this page.</footer>
+
+<script>
+(function(){
+'use strict';
+
+// ==CORE_START==
+// Bikram Sambat month lengths (index 0 = Baisakh ... 11 = Chaitra). Reference: BS 2000-01-01 = AD 1943-04-14.
+const BS={
+2000:[30,32,31,32,31,30,30,30,29,30,29,31],2001:[31,31,32,31,31,31,30,29,30,29,30,30],
+2002:[31,31,32,32,31,30,30,29,30,29,30,30],2003:[31,32,31,32,31,30,30,30,29,29,30,31],
+2004:[30,32,31,32,31,30,30,30,29,30,29,31],2005:[31,31,32,31,31,31,30,29,30,29,30,30],
+2006:[31,31,32,32,31,30,30,29,30,29,30,30],2007:[31,32,31,32,31,30,30,30,29,29,30,31],
+2008:[31,31,31,32,31,31,29,30,30,29,29,31],2009:[31,31,32,31,31,31,30,29,30,29,30,30],
+2010:[31,31,32,32,31,30,30,29,30,29,30,30],2011:[31,32,31,32,31,30,30,30,29,29,30,31],
+2012:[31,31,31,32,31,31,29,30,30,29,30,30],2013:[31,31,32,31,31,31,30,29,30,29,30,30],
+2014:[31,31,32,32,31,30,30,29,30,29,30,30],2015:[31,32,31,32,31,30,30,30,29,29,30,31],
+2016:[31,31,31,32,31,31,29,30,30,29,30,30],2017:[31,31,32,31,31,31,30,29,30,29,30,30],
+2018:[31,32,31,32,31,30,30,29,30,29,30,30],2019:[31,32,31,32,31,30,30,30,29,30,29,31],
+2020:[31,31,31,32,31,31,30,29,30,29,30,30],2021:[31,31,32,31,31,31,30,29,30,29,30,30],
+2022:[31,32,31,32,31,30,30,30,29,29,30,30],2023:[31,32,31,32,31,30,30,30,29,30,29,31],
+2024:[31,31,31,32,31,31,30,29,30,29,30,30],2025:[31,31,32,31,31,31,30,29,30,29,30,30],
+2026:[31,32,31,32,31,30,30,30,29,29,30,31],2027:[30,32,31,32,31,30,30,30,29,30,29,31],
+2028:[31,31,32,31,31,31,30,29,30,29,30,30],2029:[31,31,32,31,32,30,30,29,30,29,30,30],
+2030:[31,32,31,32,31,30,30,30,29,29,30,31],2031:[30,32,31,32,31,30,30,30,29,30,29,31],
+2032:[31,31,32,31,31,31,30,29,30,29,30,30],2033:[31,31,32,32,31,30,30,29,30,29,30,30],
+2034:[31,32,31,32,31,30,30,30,29,29,30,31],2035:[30,32,31,32,31,31,29,30,30,29,29,31],
+2036:[31,31,32,31,31,31,30,29,30,29,30,30],2037:[31,31,32,32,31,30,30,29,30,29,30,30],
+2038:[31,32,31,32,31,30,30,30,29,29,30,31],2039:[31,31,31,32,31,31,29,30,30,29,30,30],
+2040:[31,31,32,31,31,31,30,29,30,29,30,30],2041:[31,31,32,32,31,30,30,29,30,29,30,30],
+2042:[31,32,31,32,31,30,30,30,29,29,30,31],2043:[31,31,31,32,31,31,29,30,30,29,30,30],
+2044:[31,31,32,31,31,31,30,29,30,29,30,30],2045:[31,32,31,32,31,30,30,29,30,29,30,30],
+2046:[31,32,31,32,31,30,30,30,29,29,30,31],2047:[31,31,31,32,31,31,30,29,30,29,30,30],
+2048:[31,31,32,31,31,31,30,29,30,29,30,30],2049:[31,32,31,32,31,30,30,30,29,29,30,30],
+2050:[31,32,31,32,31,30,30,30,29,30,29,31],2051:[31,31,31,32,31,31,30,29,30,29,30,30],
+2052:[31,31,32,31,31,31,30,29,30,29,30,30],2053:[31,32,31,32,31,30,30,30,29,29,30,30],
+2054:[31,32,31,32,31,30,30,30,29,30,29,31],2055:[31,31,32,31,31,31,30,29,30,29,30,30],
+2056:[31,31,32,31,32,30,30,29,30,29,30,30],2057:[31,32,31,32,31,30,30,30,29,29,30,31],
+2058:[30,32,31,32,31,30,30,30,29,30,29,31],2059:[31,31,32,31,31,31,30,29,30,29,30,30],
+2060:[31,31,32,32,31,30,30,29,30,29,30,30],2061:[31,32,31,32,31,30,30,30,29,29,30,31],
+2062:[30,32,31,32,31,31,29,30,29,30,29,31],2063:[31,31,32,31,31,31,30,29,30,29,30,30],
+2064:[31,31,32,32,31,30,30,29,30,29,30,30],2065:[31,32,31,32,31,30,30,30,29,29,30,31],
+2066:[31,31,31,32,31,31,29,30,30,29,29,31],2067:[31,31,32,31,31,31,30,29,30,29,30,30],
+2068:[31,31,32,32,31,30,30,29,30,29,30,30],2069:[31,32,31,32,31,30,30,30,29,29,30,31],
+2070:[31,31,31,32,31,31,29,30,30,29,30,30],2071:[31,31,32,31,31,31,30,29,30,29,30,30],
+2072:[31,32,31,32,31,30,30,29,30,29,30,30],2073:[31,32,31,32,31,30,30,30,29,29,30,31],
+2074:[31,31,31,32,31,31,30,29,30,29,30,30],2075:[31,31,32,31,31,31,30,29,30,29,30,30],
+2076:[31,32,31,32,31,30,30,30,29,29,30,30],2077:[31,32,31,32,31,30,30,30,29,30,29,31],
+2078:[31,31,31,32,31,31,30,29,30,29,30,30],2079:[31,31,32,31,31,31,30,29,30,29,30,30],
+2080:[31,32,31,32,31,30,30,30,29,29,30,30],2081:[31,31,32,32,31,30,30,30,29,30,30,30],
+2082:[30,32,31,32,31,30,30,30,29,30,30,30],2083:[31,31,32,31,31,30,30,30,29,30,30,30],
+2084:[31,31,32,31,31,30,30,30,29,30,30,30],2085:[31,32,31,32,30,31,30,30,29,30,30,30],
+2086:[30,32,31,32,31,30,30,30,29,30,30,30],2087:[31,31,32,31,31,31,30,30,29,30,30,30],
+2088:[30,31,32,32,30,31,30,30,29,30,30,30],2089:[30,32,31,32,31,30,30,30,29,30,30,30],
+2090:[30,32,31,32,31,30,30,30,29,30,30,30]
+};
+const BS_MIN=2000, BS_MAX=2090, BS_LIMIT=2200;
+const AD0=Date.UTC(1943,3,14), DAY=86400000;
+
+// Beyond the published table (after 2090) month lengths are approximated by reusing an earlier year.
+function monthLens(y){ let yy=y; while(!BS[yy]) yy-=28; return BS[yy]; }
+const starts=[0];
+for(let y=BS_MIN;y<BS_LIMIT;y++) starts.push(starts[starts.length-1]+monthLens(y).reduce((a,b)=>a+b,0));
+
+function monthDays(y,m){ return monthLens(y)[m-1]; }
+function bsToDays(y,m,d){ let n=starts[y-BS_MIN]; const L=monthLens(y); for(let i=0;i<m-1;i++) n+=L[i]; return n+d-1; }
+function bsToAd(y,m,d){ const t=new Date(AD0+bsToDays(y,m,d)*DAY); return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate()}; }
+function adToBs(y,m,d){
+  const n=Math.round((Date.UTC(y,m-1,d)-AD0)/DAY);
+  let i=0; while(i<starts.length-2 && starts[i+1]<=n) i++;
+  let rem=n-starts[i]; const yy=BS_MIN+i, L=monthLens(yy); let mm=0;
+  while(mm<11 && rem>=L[mm]){ rem-=L[mm]; mm++; }
+  return {y:yy,m:mm+1,d:rem+1};
+}
+function addMonthsBs(b,k){
+  const t=b.y*12+(b.m-1)+k, y=Math.floor(t/12), m=t%12+1;
+  return {y,m,d:Math.min(b.d,monthDays(y,m))};
+}
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+function buildSchedule(P,annualPct,n){
+  const r=annualPct/1200;
+  let emi=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+  emi=r2(emi);
+  let bal=P; const rows=[];
+  for(let i=1;i<=n;i++){
+    const int=r2(bal*r); let pr=r2(emi-int), pay=emi;
+    if(i===n||pr>bal){ pr=bal; pay=r2(pr+int); }
+    bal=r2(bal-pr);
+    rows.push({i,emi:pay,pr,int,bal});
+  }
+  return {emi,rows};
+}
+// ==CORE_END==
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+const T={
+ en:{title:'Nepal EMI Calculator',sub:'Reducing-balance EMI · Payment dates in Bikram Sambat (B.S.)',loanDetails:'Loan details',
+  amount:'Loan Amount (Rs.)',rate:'Interest Rate (% per year)',tenure:'Loan Tenure',months:'Months',years:'Years',
+  startDate:'Loan start date (B.S.)',today:"Use today's date",summary:'Summary',monthlyEmi:'Monthly EMI',principal:'Principal',
+  totalInterest:'Total Interest',totalPayment:'Total Payment',lastEmi:'Last EMI date',schedule:'Monthly EMI Schedule',
+  csv:'Download CSV',print:'Print',dueBs:'Due date (B.S.)',emiCol:'EMI',prCol:'Principal',inCol:'Interest',balCol:'Balance',
+  disclaimer:'Indicative schedule only. Actual bank EMI, rounding and due dates may differ slightly. Confirm with your bank or financial institution.',
+  footer:'Everything runs on your device. No internet, no tracking, no data leaves this page.',
+  online:'Online',offline:'Offline',ready:'Works offline',installs:'installments',total:'Total',yearTotal:'Year',
+  eBad:'Enter a valid loan amount.',eRate:'Enter a valid interest rate (0–100%).',eTen:'Enter a valid tenure (1 month to 50 years).',
+  eDate:'Enter a valid B.S. date (year 2000–2090).',
+  approx:'~ B.S. dates after 2090 are approximate; the official calendar is not published that far ahead.',
+  months_:'months',lang:'नेपाली'},
+ ne:{title:'नेपाल EMI क्यालकुलेटर',sub:'घट्दो मौज्दातमा EMI · भुक्तानी मिति विक्रम संवत् (वि.सं.) मा',loanDetails:'ऋणको विवरण',
+  amount:'ऋण रकम (रु.)',rate:'ब्याज दर (वार्षिक %)',tenure:'ऋणको अवधि',months:'महिना',years:'वर्ष',
+  startDate:'ऋण सुरु मिति (वि.सं.)',today:'आजको मिति प्रयोग गर्नुहोस्',summary:'सारांश',monthlyEmi:'मासिक किस्ता (EMI)',principal:'सावाँ',
+  totalInterest:'जम्मा ब्याज',totalPayment:'जम्मा भुक्तानी',lastEmi:'अन्तिम किस्ता मिति',schedule:'मासिक किस्ता तालिका',
+  csv:'CSV डाउनलोड',print:'प्रिन्ट',dueBs:'भुक्तानी मिति (वि.सं.)',emiCol:'किस्ता',prCol:'सावाँ',inCol:'ब्याज',balCol:'बाँकी',
+  disclaimer:'यो सूचक तालिका मात्र हो। बैंकको वास्तविक EMI, राउन्डिङ र मिति केही फरक हुन सक्छ। आफ्नो बैंक/वित्तीय संस्थासँग पुष्टि गर्नुहोस्।',
+  footer:'सबै कुरा तपाईंको उपकरणमै चल्छ। इन्टरनेट चाहिँदैन, कुनै डाटा बाहिर जाँदैन।',
+  online:'अनलाइन',offline:'अफलाइन',ready:'अफलाइन चल्छ',installs:'किस्ता',total:'जम्मा',yearTotal:'साल',
+  eBad:'मान्य ऋण रकम राख्नुहोस्।',eRate:'मान्य ब्याज दर राख्नुहोस् (०–१००%)।',eTen:'मान्य अवधि राख्नुहोस् (१ महिना–५० वर्ष)।',
+  eDate:'मान्य वि.सं. मिति राख्नुहोस् (साल २०००–२०९०)।',
+  approx:'~ २०९० पछिका वि.सं. मिति अनुमानित हुन्; आधिकारिक पात्रो त्यति अघि प्रकाशित छैन।',
+  months_:'महिना',lang:'English'}
+};
+const MN={en:['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'],
+          ne:['बैशाख','जेठ','असार','श्रावण','भदौ','असोज','कार्तिक','मंसिर','पौष','माघ','फाल्गुन','चैत्र']};
+const AD_M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ND='०१२३४५६७८९';
+
+let lang='en', unit='y', last=null;
+try{ lang=localStorage.getItem('emi.lang')||'en'; }catch(e){}
+
+const dig=s=>lang==='ne'?String(s).replace(/\d/g,c=>ND[c]):String(s);
+const asciiDig=s=>String(s).replace(/[०-९]/g,c=>ND.indexOf(c));
+const num=s=>parseFloat(asciiDig(s).replace(/[,\s]/g,''));
+function group(intStr){ // Nepali (lakh/crore) grouping 12,34,56,789
+  if(intStr.length<=3) return intStr;
+  const a=intStr.slice(-3), b=intStr.slice(0,-3);
+  return b.replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+a;
+}
+function money(x,dec){
+  if(dec===undefined) dec=2;
+  const neg=x<0; const s=Math.abs(x).toFixed(dec).split('.');
+  return dig((neg?'-':'')+group(s[0])+(dec?'.'+s[1]:''));
+}
+function fmtBs(b,approx){
+  const a=approx&&b.y>BS_MAX?'~':'';
+  return lang==='ne'?a+dig(b.d)+' '+MN.ne[b.m-1]+' '+dig(b.y):a+b.d+' '+MN.en[b.m-1]+' '+b.y;
+}
+const fmtAd=a=>a.d+' '+AD_M[a.m-1]+' '+a.y;
+const t=k=>T[lang][k];
+
+function applyLang(){
+  document.documentElement.lang=lang==='ne'?'ne':'en';
+  document.querySelectorAll('[data-t]').forEach(el=>{ if(T[lang][el.dataset.t]!==undefined) el.textContent=T[lang][el.dataset.t]; });
+  $('langBtn').textContent=t('lang');
+  const sel=$('bm'), cur=sel.value||'1';
+  sel.innerHTML=MN[lang].map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('');
+  sel.value=cur;
+  setNet();
+}
+function setNet(){
+  const on=navigator.onLine, b=$('net');
+  b.textContent=t('ready'); b.classList.toggle('off',false);
+  b.title=on?t('online'):t('offline');
+}
+
+function getStart(){
+  const y=parseInt(asciiDig($('by').value),10), m=parseInt($('bm').value,10);
+  let d=parseInt(asciiDig($('bd').value),10);
+  if(!(y>=BS_MIN&&y<=BS_MAX)||!(m>=1&&m<=12)||!(d>=1)) return null;
+  d=Math.min(d,monthDays(y,m));
+  return {y,m,d};
+}
+function setStart(b){ $('by').value=b.y; $('bm').value=b.m; $('bd').value=b.d; }
+function todayBs(){ const n=new Date(); return adToBs(n.getFullYear(),n.getMonth()+1,n.getDate()); }
+
+function calc(){
+  const err=$('err'); err.textContent='';
+  const P=num($('amount').value), rate=num($('rate').value);
+  let tn=num($('tenure').value);
+  const months=unit==='y'?Math.round(tn*12):Math.round(tn);
+  $('amountHint').textContent=P>0?'= '+(lang==='ne'?'रु. ':'Rs. ')+money(P,P%1?2:0):'';
+  $('tenureHint').textContent=months>0?'= '+dig(months)+' '+t('months_')+(months>=12?' ('+dig((months/12).toFixed(months%12?1:0).replace(/\.0$/,''))+' '+t('years')+')':''):'';
+  const st=getStart();
+  if(st){ const a=bsToAd(st.y,st.m,st.d); $('adHint').textContent='A.D. '+fmtAd(a); } else $('adHint').textContent='';
+  let msg='';
+  if(!(P>0)||P>1e12) msg=t('eBad');
+  else if(!(rate>=0&&rate<=100)) msg=t('eRate');
+  else if(!(months>=1&&months<=600)) msg=t('eTen');
+  else if(!st) msg=t('eDate');
+  if(msg){ err.textContent=msg; return; }
+
+  const {emi,rows}=buildSchedule(P,rate,months);
+  const totI=r2(rows.reduce((a,r)=>a+r.int,0)), totPay=r2(P+totI);
+  $('emi').textContent=(lang==='ne'?'रु. ':'Rs. ')+money(emi);
+  $('count').textContent=dig(months)+' '+t('installs');
+  $('sP').textContent=money(P); $('sI').textContent=money(totI); $('sT').textContent=money(totPay);
+  $('donut').style.setProperty('--pp',(P/totPay*100).toFixed(2)+'%');
+
+  // dates
+  let approx=false;
+  const items=rows.map(r=>{
+    const b=addMonthsBs(st,r.i), a=bsToAd(b.y,b.m,b.d);
+    if(b.y>BS_MAX) approx=true;
+    return Object.assign({b,a},r);
+  });
+  $('sL').textContent=fmtBs(items[items.length-1].b,true);
+  const an=$('approxNote'); an.hidden=!approx; an.textContent=approx?t('approx'):'';
+
+  // group by B.S. year
+  const groups=[]; items.forEach(it=>{ const g=groups[groups.length-1]; if(g&&g.y===it.b.y) g.items.push(it); else groups.push({y:it.b.y,items:[it]}); });
+  let html='';
+  groups.forEach(g=>{
+    const e=r2(g.items.reduce((a,r)=>a+r.emi,0)), p=r2(g.items.reduce((a,r)=>a+r.pr,0)), i=r2(g.items.reduce((a,r)=>a+r.int,0));
+    html+='<tr class="yr"><td colspan="3">'+dig(g.y)+' <span class="t">'+(lang==='ne'?'वि.सं.':'B.S.')+' · '+t('yearTotal')+'</span></td><td>'+money(e)+'</td><td>'+money(p)+'</td><td>'+money(i)+'</td><td></td></tr>';
+    g.items.forEach(r=>{
+      html+='<tr><td>'+dig(r.i)+'</td><td>'+fmtBs(r.b,true)+'</td><td class="ad">'+fmtAd(r.a)+'</td><td>'+money(r.emi)+'</td><td>'+money(r.pr)+'</td><td>'+money(r.int)+'</td><td>'+money(r.bal)+'</td></tr>';
+    });
+  });
+  html+='<tr class="tot"><td colspan="3">'+t('total')+'</td><td>'+money(r2(rows.reduce((a,r)=>a+r.emi,0)))+'</td><td>'+money(P)+'</td><td>'+money(totI)+'</td><td></td></tr>';
+  $('rows').innerHTML=html;
+  last={items,P,rate,months,emi,totI};
+  try{ localStorage.setItem('emi.in',JSON.stringify({a:$('amount').value,r:$('rate').value,t:$('tenure').value,u:unit,y:$('by').value,m:$('bm').value,d:$('bd').value})); }catch(e){}
+}
+
+function csv(){
+  if(!last) return;
+  const pad=n=>String(n).padStart(2,'0');
+  const lines=['No,Due Date (BS),Due Date (AD),EMI,Principal,Interest,Balance'];
+  last.items.forEach(r=>lines.push([r.i,r.b.y+'-'+pad(r.b.m)+'-'+pad(r.b.d),r.a.y+'-'+pad(r.a.m)+'-'+pad(r.a.d),r.emi.toFixed(2),r.pr.toFixed(2),r.int.toFixed(2),r.bal.toFixed(2)].join(',')));
+  const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='emi-schedule.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* ---------- wiring ---------- */
+function setUnit(u){ unit=u; document.querySelectorAll('#unitSeg button').forEach(b=>b.classList.toggle('on',b.dataset.u===u)); }
+document.querySelectorAll('#unitSeg button').forEach(b=>b.addEventListener('click',()=>{
+  const v=num($('tenure').value);
+  if(b.dataset.u!==unit&&v>0){ $('tenure').value=b.dataset.u==='m'?Math.round(v*12):+(v/12).toFixed(2); }
+  setUnit(b.dataset.u); calc();
+}));
+['amount','rate','tenure','by','bm','bd'].forEach(id=>$(id).addEventListener('input',calc));
+$('bm').addEventListener('change',calc);
+$('todayBtn').addEventListener('click',()=>{ setStart(todayBs()); calc(); });
+$('langBtn').addEventListener('click',()=>{ lang=lang==='en'?'ne':'en'; try{localStorage.setItem('emi.lang',lang);}catch(e){} applyLang(); calc(); });
+$('csvBtn').addEventListener('click',csv);
+$('printBtn').addEventListener('click',()=>window.print());
+window.addEventListener('online',setNet); window.addEventListener('offline',setNet);
+
+// init
+applyLang();
+setStart(todayBs());
+try{
+  const s=JSON.parse(localStorage.getItem('emi.in')||'null');
+  if(s){ $('amount').value=s.a; $('rate').value=s.r; $('tenure').value=s.t; setUnit(s.u||'y'); if(s.y){ $('by').value=s.y; $('bm').value=s.m; $('bd').value=s.d; } }
+}catch(e){}
+calc();
+
+/* ---------- PWA: install support (needs http/https hosting) ---------- */
+(function pwa(){
+  try{
+    const c=document.createElement('canvas'); c.width=c.height=512; const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,512,512); g.addColorStop(0,'#a30f2d'); g.addColorStop(1,'#0a3a8c');
+    x.fillStyle=g; x.fillRect(0,0,512,512);
+    x.fillStyle='#fff'; x.font='bold 250px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('EMI',256,215);
+    x.font='bold 120px sans-serif'; x.fillText('रु.',256,395);
+    const png512=c.toDataURL('image/png');
+    const c2=document.createElement('canvas'); c2.width=c2.height=192; c2.getContext('2d').drawImage(c,0,0,192,192);
+    const png192=c2.toDataURL('image/png');
+    const l1=document.createElement('link'); l1.rel='icon'; l1.href=png192; document.head.appendChild(l1);
+    const l2=document.createElement('link'); l2.rel='apple-touch-icon'; l2.href=png192; document.head.appendChild(l2);
+    if(/^https?:$/.test(location.protocol)){
+      const man={name:'Nepal EMI Calculator',short_name:'Nepal EMI',start_url:location.pathname,scope:location.pathname.replace(/[^/]*$/,''),
+        display:'standalone',background_color:'#f4f5f8',theme_color:'#a30f2d',
+        icons:[{src:png192,sizes:'192x192',type:'image/png'},{src:png512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+      const lm=document.createElement('link'); lm.rel='manifest';
+      lm.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
+      document.head.appendChild(lm);
+      if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+    }
+  }catch(e){}
+})();
+})();
+</script>
+</body>
+</html>
